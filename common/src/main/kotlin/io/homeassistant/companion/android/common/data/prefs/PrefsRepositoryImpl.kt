@@ -48,6 +48,8 @@ private const val PREF_SELECTED_WAKE_WORD = "selected_wake_word"
 private const val PREF_ASSIST_LISTENING_CHIME_ENABLED = "assist_listening_chime_enabled"
 private const val PREF_ALLOWED_TAGS = "allowed_tags"
 private const val PREF_SELECTED_PUSH_PROVIDER = "selected_push_provider"
+private const val PREF_UNIFIEDPUSH_DISTRIBUTOR = "unifiedpush_distributor"
+private const val PREF_UNIFIEDPUSH_ENABLED = "unifiedpush_enabled"
 
 /**
  * This class ensure that when we use the local storage in [PrefsRepositoryImpl] the migrations has been made
@@ -420,6 +422,22 @@ internal class PrefsRepositoryImpl @Inject constructor(
     override suspend fun markChangelogSeen(currentVersionCode: Int) {
         localStorage().putInt(PREF_LAST_SEEN_CHANGELOG_VERSION, currentVersionCode)
     }
+    }
+
+    override suspend fun getUnifiedPushDistributor(): String? = localStorage().getString(PREF_UNIFIEDPUSH_DISTRIBUTOR)
+
+    override suspend fun setUnifiedPushDistributor(distributor: String?) {
+        if (distributor == null) {
+            localStorage().remove(PREF_UNIFIEDPUSH_DISTRIBUTOR)
+        } else {
+            localStorage().putString(PREF_UNIFIEDPUSH_DISTRIBUTOR, distributor)
+        }
+    }
+
+    override suspend fun isUnifiedPushEnabled(): Boolean = localStorage().getBoolean(PREF_UNIFIEDPUSH_ENABLED)
+
+    override suspend fun setUnifiedPushEnabled(enabled: Boolean) =
+        localStorage().putBoolean(PREF_UNIFIEDPUSH_ENABLED, enabled)
 
     override suspend fun removeServer(serverId: Int) {
         val controlsAuthEntities = getControlsAuthEntities().filter { it.split(".")[0].toIntOrNull() != serverId }

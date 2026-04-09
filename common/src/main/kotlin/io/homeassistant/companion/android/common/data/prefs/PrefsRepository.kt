@@ -195,6 +195,14 @@ interface PrefsRepository {
     /** Stores [currentVersionCode] as the last app version whose changelog was seen. */
     suspend fun markChangelogSeen(currentVersionCode: Int)
 
+    suspend fun getUnifiedPushDistributor(): String?
+
+    suspend fun setUnifiedPushDistributor(distributor: String?)
+
+    suspend fun isUnifiedPushEnabled(): Boolean
+
+    suspend fun setUnifiedPushEnabled(enabled: Boolean)
+
     /** Clean up any app-level preferences that might reference servers */
     suspend fun removeServer(serverId: Int)
 
