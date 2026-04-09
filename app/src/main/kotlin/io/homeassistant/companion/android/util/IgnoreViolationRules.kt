@@ -27,6 +27,7 @@ val threadPolicyIgnoredViolationRules = listOf(
     IgnoreMiuiTurboSchedMonitorDiskRead,
     IgnoreChromiumKeyStoreDiskWrite,
     IgnoreAppCompatPersistLocalesDiskReadWrite,
+    IgnoreUnifiedPushConnectorDiskRead,
 )
 
 /**
@@ -306,5 +307,20 @@ private data object IgnoreChromiumKeyStoreDiskWrite : IgnoreViolationRule {
             violation.stackTrace.any {
                 it.fileName?.startsWith("chromium-") == true
             }
+    }
+}
+
+/**
+ * Ignore StrictMode violations in the UnifiedPush connector library.
+ * The library performs disk I/O (SharedPreferences), KeyStore operations (key generation,
+ * encryption), and slow calls internally during registration and distributor management,
+ * which is beyond application control.
+ */
+private data object IgnoreUnifiedPushConnectorDiskRead : IgnoreViolationRule {
+    @RequiresApi(Build.VERSION_CODES.P)
+    override fun shouldIgnore(violation: Violation): Boolean {
+        return violation.stackTrace.any {
+            it.className.startsWith("org.unifiedpush.android.connector")
+        }
     }
 }

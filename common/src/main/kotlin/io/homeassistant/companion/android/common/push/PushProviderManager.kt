@@ -63,6 +63,9 @@ class PushProviderManager @Inject constructor(
         return target.register()
     }
 
+    /** The settings value the user last selected, or null when nothing was selected yet. */
+    suspend fun getPersistedProviderValue(): String? = prefsRepository.getSelectedPushProvider()
+
     /**
      * Get the name of the provider the user selected, falling back to the first registered
      * provider when nothing has been selected yet.
@@ -74,10 +77,12 @@ class PushProviderManager @Inject constructor(
      * Persist the user's provider choice, register it, and update every default server with
      * the resulting registration.
      *
-     * @param providerName The name of the provider the user selected.
+     * @param providerName The name of the provider to register.
+     * @param persistedValue The settings value to store, when it carries more than the provider
+     * name (for example the chosen UnifiedPush distributor).
      */
-    suspend fun selectProvider(providerName: String) {
-        prefsRepository.setSelectedPushProvider(providerName)
+    suspend fun selectProvider(providerName: String, persistedValue: String = providerName) {
+        prefsRepository.setSelectedPushProvider(persistedValue)
         selectAndRegister(providerName)?.let { updateServerRegistration(it) }
     }
 

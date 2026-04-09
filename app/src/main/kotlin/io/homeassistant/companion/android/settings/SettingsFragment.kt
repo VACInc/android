@@ -2,6 +2,7 @@ package io.homeassistant.companion.android.settings
 
 import android.app.UiModeManager
 import android.content.Intent
+import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
@@ -41,7 +42,9 @@ import io.homeassistant.companion.android.frontend.navigation.FrontendTarget
 import io.homeassistant.companion.android.launch.intentLaunchOnboarding
 import io.homeassistant.companion.android.launch.intentLaunchWithNavigateTo
 import io.homeassistant.companion.android.nfc.NfcSetupActivity
+import io.homeassistant.companion.android.push.UnifiedPushProvider
 import io.homeassistant.companion.android.push.WebSocketPushProvider
+import io.homeassistant.companion.android.unifiedpush.UnifiedPushManager
 import io.homeassistant.companion.android.settings.assist.AssistSettingsFragment
 import io.homeassistant.companion.android.settings.assist.DefaultAssistantManager
 import io.homeassistant.companion.android.settings.controls.ManageControlsSettingsFragment
@@ -80,6 +83,7 @@ class SettingsFragment(
     private val langProvider: LanguagesProvider,
     private val defaultAssistantManager: DefaultAssistantManager,
     private val pushProviderManager: PushProviderManager,
+    private val unifiedPushManager: UnifiedPushManager,
 ) : PreferenceFragmentCompat(),
     SettingsView {
 
@@ -567,30 +571,18 @@ class SettingsFragment(
             pref.setOnPreferenceChangeListener { _, newValue ->
                 val value = newValue as? String ?: return@setOnPreferenceChangeListener false
                 val context = requireContext().applicationContext
-                lifecycleScope.launch {
-                    pushProviderManager.selectProvider(value)
-                    if (value == WebSocketPushProvider.NAME) {
-                        Toast.makeText(
-                            context,
-                            commonR.string.push_provider_websocket_enabled,
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        WebsocketManager.restart(context)
-                    }
-                }
+                lifecycleScope.launch { onPushProviderSelected(context, value) }
                 true
             }
 
             lifecycleScope.launch {
-                val values = pushProviderManager.getAllProviders().map { it.name }
-                val entries = values.map { name ->
-                    when (name) {
-                        "FCM" -> getString(commonR.string.push_provider_fcm)
-                        WebSocketPushProvider.NAME -> getString(commonR.string.push_provider_websocket)
-                        else -> name
-                    }
-                }
-                val activeValue = pushProviderManager.getSelectedProviderName() ?: WebSocketPushProvider.NAME
+                val (entries, values) = pushProviderChoices()
+                val activeValue = pushProviderManager.getPersistedProviderValue()
+                    ?: unifiedPushManager.getDistributor()
+                        ?.takeIf { it != UnifiedPushManager.DISTRIBUTOR_DISABLED }
+                        ?.let { UnifiedPushProvider.VALUE_PREFIX + it }
+                    ?: pushProviderManager.getSelectedProviderName()
+                    ?: WebSocketPushProvider.NAME
 
                 pref.entries = entries.toTypedArray()
                 pref.entryValues = values.toTypedArray()
@@ -598,6 +590,51 @@ class SettingsFragment(
                     pref.value = activeValue
                 }
             }
+        }
+    }
+
+    /** Provider list entries and values; UnifiedPush gets one entry per installed distributor. */
+    private fun pushProviderChoices(): Pair<List<String>, List<String>> {
+        val entries = mutableListOf<String>()
+        val values = mutableListOf<String>()
+        val pm = requireContext().packageManager
+        pushProviderManager.getAllProviders().map { it.name }.forEach { name ->
+            when (name) {
+                UnifiedPushProvider.NAME -> unifiedPushManager.getDistributors().forEach { distributor ->
+                    val label = try {
+                        pm.getApplicationLabel(pm.getApplicationInfo(distributor, 0)).toString()
+                    } catch (_: PackageManager.NameNotFoundException) {
+                        distributor
+                    }
+                    entries.add("UnifiedPush ($label)")
+                    values.add(UnifiedPushProvider.VALUE_PREFIX + distributor)
+                }
+                else -> {
+                    entries.add(
+                        when (name) {
+                            "FCM" -> getString(commonR.string.push_provider_fcm)
+                            WebSocketPushProvider.NAME -> getString(commonR.string.push_provider_websocket)
+                            else -> name
+                        },
+                    )
+                    values.add(name)
+                }
+            }
+        }
+        return entries to values
+    }
+
+    private suspend fun onPushProviderSelected(context: Context, value: String) {
+        val distributor = value.takeIf { it.startsWith(UnifiedPushProvider.VALUE_PREFIX) }
+            ?.removePrefix(UnifiedPushProvider.VALUE_PREFIX)
+        unifiedPushManager.saveDistributor(distributor)
+        pushProviderManager.selectProvider(
+            providerName = if (distributor != null) UnifiedPushProvider.NAME else value,
+            persistedValue = value,
+        )
+        if (value == WebSocketPushProvider.NAME) {
+            Toast.makeText(context, commonR.string.push_provider_websocket_enabled, Toast.LENGTH_SHORT).show()
+            WebsocketManager.restart(context)
         }
     }
 
