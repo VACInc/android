@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out=${1:?usage: build-release.sh OUTDIR}
 want_id=us.vacinc.ha
-want_name="VAC HA"
+want_name="Home Assistant"
 vac/check-identity.sh
 
 # Firebase config is required by the build; FCM is unused, so the mock config with our package id is enough.
