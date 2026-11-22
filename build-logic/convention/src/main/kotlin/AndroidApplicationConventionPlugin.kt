@@ -12,6 +12,9 @@ private const val APPLICATION_ID = "io.homeassistant.companion.android"
 private const val BUILD_TYPE_DEBUG = "debug"
 private const val BUILD_TYPE_RELEASE = "release"
 
+// VAC HA: own install identity, fixed forever (the code namespace stays upstream's).
+private const val VAC_APPLICATION_ID = "us.vacinc.ha"
+
 /**
  * A convention plugin that applies common configurations to Android application modules.
  * This centralizes configuration, preventing duplication across multiple modules.
@@ -56,7 +59,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 namespace = APPLICATION_ID
 
                 defaultConfig {
-                    applicationId = APPLICATION_ID
+                    applicationId = VAC_APPLICATION_ID
                     targetSdk = libs.versions.androidSdk.target.get().toInt()
 
                     versionName = project.version.toString()

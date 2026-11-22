@@ -32,7 +32,8 @@ import org.robolectric.annotation.Config
 private const val TAG_URL = "https://www.home-assistant.io/tag/123e4567-e89b-12d3-a456-426614174000"
 
 private const val TINY_TAG_SIZE_IN_BYTES = 32
-private const val SMALL_TAG_SIZE_IN_BYTES = 100
+private const val SMALL_TAG_SIZE_IN_BYTES = 80
+private const val MEDIUM_TAG_SIZE_IN_BYTES = 100
 private const val NTAG213_TAG_SIZE_IN_BYTES = 144
 private const val NTAG215_TAG_SIZE_IN_BYTES = 504
 
@@ -49,7 +50,8 @@ class NFCUtilTest {
     /** List of test cases with tag size to expected number of records to be written */
     private val tagCases = listOf(
         SMALL_TAG_SIZE_IN_BYTES to 1, // URL only
-        NTAG213_TAG_SIZE_IN_BYTES to 2, // URL and one app ID
+        MEDIUM_TAG_SIZE_IN_BYTES to 2, // URL and one app ID
+        NTAG213_TAG_SIZE_IN_BYTES to (BuildConfig.APPLICATION_IDS.size + 1), // URL and all app IDs
         NTAG215_TAG_SIZE_IN_BYTES to (BuildConfig.APPLICATION_IDS.size + 1), // URL and all app IDs
     )
 
