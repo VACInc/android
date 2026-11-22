@@ -25,6 +25,8 @@ want_cert=$(op_connect_read "op://TARS Write/VAC HA signing key/cert_sha256")
 export KEYSTORE_PATH="$keydir/k.p12" KEYSTORE_PASSWORD KEYSTORE_ALIAS=vacha KEYSTORE_ALIAS_PASSWORD
 
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
+# Monotonic install version (phone = N, watch = N + 1), so every build updates in place.
+export VERSION_CODE=${VERSION_CODE:-$(( $(date -u +%y%m%d%H) * 10 ))}
 ./gradlew --no-daemon -q :app:assembleFullRelease :wear:assembleRelease -PnoStrictMode
 
 bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
