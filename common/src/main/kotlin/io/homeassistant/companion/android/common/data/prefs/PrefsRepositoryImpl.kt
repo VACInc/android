@@ -422,7 +422,6 @@ internal class PrefsRepositoryImpl @Inject constructor(
     override suspend fun markChangelogSeen(currentVersionCode: Int) {
         localStorage().putInt(PREF_LAST_SEEN_CHANGELOG_VERSION, currentVersionCode)
     }
-    }
 
     override suspend fun getUnifiedPushDistributor(): String? = localStorage().getString(PREF_UNIFIEDPUSH_DISTRIBUTOR)
 

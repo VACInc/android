@@ -7,8 +7,6 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class UnifiedPushWorker(appContext: Context, workerParams: WorkerParameters) :
     CoroutineWorker(appContext, workerParams) {
@@ -24,8 +22,9 @@ class UnifiedPushWorker(appContext: Context, workerParams: WorkerParameters) :
         }
     }
 
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        UnifiedPushManager.register(this@UnifiedPushWorker.applicationContext)
-        Result.success()
+    // CoroutineWorker already runs off the main thread, so the connector's disk work is fine here.
+    override suspend fun doWork(): Result {
+        UnifiedPushManager.register(applicationContext)
+        return Result.success()
     }
 }

@@ -22,7 +22,6 @@ import timber.log.Timber
 class UnifiedPushProvider @Inject constructor(
     @ApplicationContext private val context: Context,
     private val prefsRepository: PrefsRepository,
-    private val unifiedPushManager: UnifiedPushManager,
 ) : PushProvider {
 
     override val name: String = NAME

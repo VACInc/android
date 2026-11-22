@@ -70,7 +70,7 @@ class UnifiedPushManager @Inject constructor(
             val url = endpoint?.url.orEmpty()
             val token = if (endpoint != null) {
                 // Use public key as push token to allow for encryption.
-                MessagingToken(endpoint.pubKeySet?.let { it.auth + ":" + it.pubKey } ?: "")
+                MessagingToken(endpoint.pubKeySet?.let { it.auth + ":" + it.pubKey }.orEmpty())
             } else {
                 // Revert to FCM token when disabling UnifiedPush.
                 try {

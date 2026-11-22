@@ -392,14 +392,16 @@ class MessagingManager @Inject constructor(
                 flattened["webhook_id"] = registrationInfo["webhook_id"].toString()
             }
         }
-        if (!flattened.containsKey("webhook_id")) {
-            runBlocking {
-                serverManager.getServer(serverId)
-            }?.let { server ->
+        if (flattened.containsKey("webhook_id")) {
+            handleMessage(flattened, source)
+            return
+        }
+        mainScope.launch {
+            serverManager.getServer(serverId)?.let { server ->
                 flattened["webhook_id"] = server.connection.webhookId.toString()
             }
+            handleMessage(flattened, source)
         }
-        handleMessage(flattened, source)
     }
 
     fun handleMessage(notificationData: Map<String, String>, source: String) {
