@@ -149,7 +149,6 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okio.sink
 import timber.log.Timber
 
 class MessagingManager @Inject constructor(
@@ -329,7 +328,6 @@ class MessagingManager @Inject constructor(
         // Video Values
         private const val VIDEO_START_MICROSECONDS = 100000L
         private const val VIDEO_INCREMENT_MICROSECONDS = 750000L
-        private const val VIDEO_GUESS_MILLISECONDS = 7000L
 
         // Values for a notification that has been replied to
         const val SOURCE_REPLY = "REPLY_"
@@ -1858,25 +1856,12 @@ class MessagingManager @Inject constructor(
                         videoFile.parentFile?.mkdirs()
                         videoFile.createNewFile()
                     }
-                    okHttpClientProvider().newCall(request).execute().use {
-                        it.body.source().use { source ->
-                            videoFile.sink().use { sink ->
-                                source.readAll(sink)
-                            }
-                        }
-                    }
+                    okHttpClientProvider().downloadNotificationVideo(request, videoFile)
 
                     mediaRetriever.setDataSource(videoFile.absolutePath)
-                    val durationInMicroSeconds =
-                        (
-                            (
-                                mediaRetriever.extractMetadata(
-                                    MediaMetadataRetriever.METADATA_KEY_DURATION,
-                                )?.toLongOrNull()
-                                    ?: VIDEO_GUESS_MILLISECONDS
-                                )
-                            ) *
-                            1000
+                    val durationInMicroSeconds = notificationVideoDuration(
+                        mediaRetriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION),
+                    ).inWholeMicroseconds
 
                     // Start at 100 milliseconds and get frames every 0.75 seconds until reaching the end
                     run frameLoop@{
