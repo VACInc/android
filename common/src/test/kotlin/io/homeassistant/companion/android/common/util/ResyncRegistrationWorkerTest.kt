@@ -162,11 +162,36 @@ class ResyncRegistrationWorkerTest {
         }
     }
 
-    private fun mockEntryPoints(pushWebsocketSupport: Boolean = false) {
+    @Test
+    fun `Given UnifiedPush enabled when doWork then keep the stored push key and encryption`() = runTest {
+        val server1 = mockk<Server>(relaxed = true).apply { every { id } returns 1 }
+
+        coEvery { serverManager.isRegistered() } returns true
+        coEvery { serverManager.servers() } returns listOf(server1)
+        mockEntryPoints(unifiedPush = true)
+
+        val result = worker.doWork()
+
+        assertEquals(ListenableWorker.Result.success(), result)
+        coVerify(exactly = 1) {
+            integrationRepository.updateRegistration(
+                DeviceRegistration(
+                    appVersion = appVersion,
+                    pushToken = null,
+                    pushUrl = null,
+                    pushWebsocket = false,
+                    pushEncrypt = true,
+                ),
+            )
+        }
+    }
+
+    private fun mockEntryPoints(pushWebsocketSupport: Boolean = false, unifiedPush: Boolean = false) {
         every {
             EntryPoints.get(any(), ResyncRegistrationWorkerEntryPoint::class.java)
         } returns mockk(relaxed = true) {
             every { serverManager() } returns serverManager
+            every { prefsRepository() } returns mockk { coEvery { isUnifiedPushEnabled() } returns unifiedPush }
             every { appVersion() } returns appVersion
             every { pushToken() } returns MessagingTokenProvider { return@MessagingTokenProvider messagingToken }
             every { pushWebsocketSupport() } returns pushWebsocketSupport

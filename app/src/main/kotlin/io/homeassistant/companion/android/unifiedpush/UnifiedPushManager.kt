@@ -125,9 +125,8 @@ class UnifiedPushManager @Inject constructor(
                         .build()
                     UnifiedPushWorker.start(context, constraints)
                 }
-                else -> mainScope.launch {
-                    messagingManager.setUnifiedPushEnabled(false)
-                }
+                // Also runs for the repair at app start, where the endpoint in use must stay.
+                else -> Timber.w("UnifiedPush registration refused: $reason")
             }
         } else {
             Timber.d("Already retried registering")

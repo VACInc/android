@@ -14,6 +14,8 @@ import android.os.PowerManager
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewCompat
+import androidx.work.Constraints
+import androidx.work.NetworkType
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.annotation.ExperimentalCoilApi
@@ -39,6 +41,7 @@ import io.homeassistant.companion.android.sensors.SensorReceiver
 import io.homeassistant.companion.android.settings.language.LanguagesManager
 import io.homeassistant.companion.android.settings.shortcuts.HaShortcutManager
 import io.homeassistant.companion.android.themes.NightModeManager
+import io.homeassistant.companion.android.unifiedpush.UnifiedPushWorker
 import io.homeassistant.companion.android.util.LifecycleHandler
 import io.homeassistant.companion.android.util.QuestUtil
 import io.homeassistant.companion.android.util.initCrashSaving
@@ -51,6 +54,7 @@ import io.homeassistant.companion.android.widgets.mediaplayer.MediaPlayerControl
 import io.homeassistant.companion.android.widgets.template.TemplateWidget
 import io.homeassistant.companion.android.widgets.todo.TodoWidget
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -127,6 +131,13 @@ open class HomeAssistantApplication : Application() {
             languagesManager.applyCurrentLang()
             nightModeManager.applyCurrentNightMode()
             shortcutManager.migrateLegacyShortcuts()
+
+            if (prefsRepository.isUnifiedPushEnabled()) {
+                // The distributor answers with the current endpoint, which repairs a lost server registration.
+                // Delayed so it lands after the registration resync that runs when the app opens.
+                val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+                UnifiedPushWorker.start(applicationContext, online, delay = 30.seconds)
+            }
         }
 
         configureComposeDiagnosticStackTrace(isDebug = BuildConfig.DEBUG)

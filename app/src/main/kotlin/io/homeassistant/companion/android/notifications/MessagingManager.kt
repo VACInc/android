@@ -385,7 +385,9 @@ class MessagingManager @Inject constructor(
                     )
                 notificationId = notificationDao.add(notificationRow)
 
-                val confirmation = jsonData[CONFIRMATION]?.toBoolean() ?: false
+                // No receipt while Android blocks this app's notifications, so the sender can use another route.
+                val confirmation = jsonData[CONFIRMATION]?.toBoolean() == true &&
+                    NotificationManagerCompat.from(context).areNotificationsEnabled()
                 if (confirmation) {
                     try {
                         serverManager.integrationRepository(receivedServerId ?: ServerManager.SERVER_ID_ACTIVE)

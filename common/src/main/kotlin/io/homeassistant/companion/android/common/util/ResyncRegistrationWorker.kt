@@ -13,6 +13,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import io.homeassistant.companion.android.common.data.integration.DeviceRegistration
 import io.homeassistant.companion.android.common.data.integration.PushWebsocketSupport
+import io.homeassistant.companion.android.common.data.prefs.PrefsRepository
 import io.homeassistant.companion.android.common.data.servers.ServerManager
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
@@ -37,6 +38,7 @@ class ResyncRegistrationWorker(context: Context, params: WorkerParameters) :
         @InstallIn(SingletonComponent::class)
         internal interface ResyncRegistrationWorkerEntryPoint {
             fun serverManager(): ServerManager
+            fun prefsRepository(): PrefsRepository
             fun appVersion(): AppVersion
             fun pushToken(): MessagingTokenProvider
 
@@ -66,6 +68,8 @@ class ResyncRegistrationWorker(context: Context, params: WorkerParameters) :
                 return@coroutineScope Result.success()
             }
 
+            // UnifiedPush registers its own endpoint and key, so keep the stored ones instead of sending the FCM token.
+            val unifiedPush = entryPoints.prefsRepository().isUnifiedPushEnabled()
             var result = Result.success()
             serverManager.servers().map {
                 launch {
@@ -74,8 +78,9 @@ class ResyncRegistrationWorker(context: Context, params: WorkerParameters) :
                             updateRegistration(
                                 DeviceRegistration(
                                     appVersion = entryPoints.appVersion(),
-                                    pushToken = entryPoints.pushToken()(),
+                                    pushToken = if (unifiedPush) null else entryPoints.pushToken()(),
                                     pushWebsocket = entryPoints.pushWebsocketSupport(),
+                                    pushEncrypt = unifiedPush,
                                 ),
                             )
                             getConfig() // Update cached data
