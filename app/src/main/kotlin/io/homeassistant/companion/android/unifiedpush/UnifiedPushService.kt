@@ -1,12 +1,10 @@
 package io.homeassistant.companion.android.unifiedpush
 
 import dagger.hilt.android.AndroidEntryPoint
+import io.homeassistant.companion.android.common.util.MapAnySerializer
+import io.homeassistant.companion.android.common.util.kotlinJsonMapper
 import io.homeassistant.companion.android.notifications.MessagingManager
 import javax.inject.Inject
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import org.unifiedpush.android.connector.FailedReason
 import org.unifiedpush.android.connector.PushService
 import org.unifiedpush.android.connector.data.PushEndpoint
@@ -33,14 +31,9 @@ class UnifiedPushService : PushService() {
         Timber.d("From: $instance")
 
         try {
-            val jsonObject = Json.decodeFromString<JsonObject>(message.content.decodeToString())
-            val data: Map<String, Any> = jsonObject.mapValues { (_, value) ->
-                if (value is JsonPrimitive) {
-                    value.contentOrNull ?: value.toString()
-                } else {
-                    value.toString()
-                }
-            }
+            val data = kotlinJsonMapper.decodeFromString(MapAnySerializer, message.content.decodeToString())
+                .mapNotNull { (key, value) -> value?.let { key to it } }
+                .toMap()
             messagingManager.handleMessage(data, SOURCE)
         } catch (e: Exception) {
             Timber.e(e, "Failed to parse UnifiedPush message")
