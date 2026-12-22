@@ -6,8 +6,8 @@ fail=0
 grep -q 'private const val VAC_APPLICATION_ID = "us.vacinc.ha"' build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt \
     && grep -q 'applicationId = VAC_APPLICATION_ID' build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt \
     || { echo "applicationId is not us.vacinc.ha" >&2; fail=1; }
-# Name and icon match the original app (VAC 2026-11-22); only the install id differs.
-grep -q '<string name="app_name">Home Assistant</string>' common/src/main/res/values/strings.xml || { echo "app_name is not Home Assistant" >&2; fail=1; }
+# Name is VACHA so it can be told from the stock app (VAC 2026-12-22); the icon matches the original.
+grep -q '<string name="app_name">VACHA</string>' common/src/main/res/values/strings.xml || { echo "app_name is not VACHA" >&2; fail=1; }
 for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
     for f in ic_launcher ic_launcher_round; do
         [[ -s "app/src/main/res/mipmap-$d/$f.png" ]] || { echo "missing icon mipmap-$d/$f.png" >&2; fail=1; }
