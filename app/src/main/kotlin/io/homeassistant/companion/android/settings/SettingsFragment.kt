@@ -558,10 +558,9 @@ class SettingsFragment(
 
     private fun updatePushProviderPrefs() {
         findPreference<ListPreference>("notification_push_provider")?.let { pref ->
-            // Detach from the presenter data store because the push provider preference is
-            // persisted via PrefsRepository (not the generic PreferenceDataStore) and change
-            // handling requires a coroutine for server-side registration.
-            pref.preferenceDataStore = null
+            val (entries, values) = pushProviderChoices()
+            pref.entries = entries.toTypedArray()
+            pref.entryValues = values.toTypedArray()
             pref.setOnPreferenceChangeListener { _, newValue ->
                 val value = newValue as? String ?: return@setOnPreferenceChangeListener false
                 val context = requireContext().applicationContext
@@ -570,7 +569,6 @@ class SettingsFragment(
             }
 
             lifecycleScope.launch {
-                val (entries, values) = pushProviderChoices()
                 val activeValue = pushProviderManager.getPersistedProviderValue()
                     ?: unifiedPushManager.getDistributor()
                         ?.takeIf { it != UnifiedPushManager.DISTRIBUTOR_DISABLED }
@@ -578,8 +576,6 @@ class SettingsFragment(
                     ?: pushProviderManager.getSelectedProviderName()
                     ?: WebSocketPushProvider.NAME
 
-                pref.entries = entries.toTypedArray()
-                pref.entryValues = values.toTypedArray()
                 if (pref.value == null || pref.value !in values) {
                     pref.value = activeValue
                 }
